@@ -11,7 +11,8 @@ const CUSTOMER_SHEET = 'Customers';
 const LOG_SHEET = 'Log';
 const CUSTOMER_HEADERS = ['อีเมล', 'ชื่อ', 'แต้มปัจจุบัน', 'แลกฟรีแล้ว (แก้ว)', 'แต้มสะสมทั้งหมด',
                           'วันที่สมัคร', 'มาล่าสุด', 'QR ID', 'เพิ่มแต้มล่าสุด', 'แลกฟรีล่าสุด', 'หมายเหตุ' ];
-const COL = { EMAIL: 1, NAME: 2, STAMPS: 3, FREE: 4, TOTAL: 5, CREATED: 6, LAST: 7, TOKEN: 8, LAST_STAMP: 9, LAST_FREE: 10, Note: 11 };
+const COL = { EMAIL: 1, NAME: 2, STAMPS: 3, FREE: 4, TOTAL: 5, CREATED: 6, LAST: 7, TOKEN: 8, LAST_STAMP: 9, LAST_FREE: 10, NOTE: 11 };
+const LOG_HEADERS = ['วันเวลา', 'อีเมล', 'ชื่อ', 'รายการ', 'จำนวน', 'แต้มคงเหลือ', 'หมายเหตุ'];
 
 // ================== API ==================
 function doPost(e) {
@@ -164,14 +165,15 @@ function publicCard_(rec) {
            freeUsed: c.freeUsed, daysLeft: c.daysLeft, nextDate: c.nextDate };
 }
 
-function writeLog_(email, name, action, qty, stampsAfter) {
-  const sh = getSheet_(LOG_SHEET, LOG_HEADERS);
-  sh.appendRow([new Date(), email, name, action, qty, stampsAfter]);
-}
-
 function writeLog_(email, name, action, qty, stampsAfter, note) {
   const sh = getSheet_(LOG_SHEET, LOG_HEADERS);
   sh.appendRow([new Date(), email, name, action, qty, stampsAfter, note || '']);
+}
+
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try { return fn(); } finally { lock.releaseLock(); }
 }
 
 function addStamps_(rec, count, action) {
@@ -181,9 +183,7 @@ function addStamps_(rec, count, action) {
   rec.sheet.getRange(rec.row, COL.STAMPS).setValue(newStamps);
   rec.sheet.getRange(rec.row, COL.TOTAL).setValue(c.totalStamps + count);
   rec.sheet.getRange(rec.row, COL.LAST).setValue(now);
-  rec.sheet.getRange(rec.row, COL.LAST_FREE).setValue(new Date());
   rec.sheet.getRange(rec.row, COL.LAST_STAMP).setValue(now);
-  rec.sheet.getRange(rec.row, COL.Note).setValue();
   writeLog_(c.email, c.name, action, count, newStamps);
   return toObj_(findBy_(COL.EMAIL, c.email));
 }
@@ -275,7 +275,12 @@ function staffRedeem(pin, emailInput, menu) {
     const newStamps = c.stamps - STAMPS_FOR_FREE;
     rec.sheet.getRange(rec.row, COL.STAMPS).setValue(newStamps);
     rec.sheet.getRange(rec.row, COL.FREE).setValue(c.freeRedeemed + 1);
-    rec.sheet.getRange(rec.row, COL.LAST).setValue(new Date());
+    const now = new Date();
+    rec.sheet.getRange(rec.row, COL.LAST).setValue(now);
+    rec.sheet.getRange(rec.row, COL.LAST_FREE).setValue(now);
+    const oldNote = String(rec.data[COL.NOTE - 1] || '').trim();
+    const line = Utilities.formatDate(now, TZ, 'dd/MM/yyyy') + ' แลกฟรี: ' + menu;
+    rec.sheet.getRange(rec.row, COL.NOTE).setValue(oldNote ? oldNote + '\n' + line : line);
     writeLog_(email, c.name, 'แลกฟรี 1 แก้ว', -STAMPS_FOR_FREE, newStamps, menu);
     return toObj_(findBy_(COL.EMAIL, email));
   });
