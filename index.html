@@ -1,411 +1,285 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IXT | I excel in Technology</title>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        /* Reset & Base Styles */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-        body {
-            background-color: #090d16;
-            color: #f8fafc;
-            line-height: 1.6;
-            overflow-x: hidden;
-        }
+// ================== ตั้งค่าร้าน ==================
+const SHOP_NAME = 'CMVC Coffee';      // ชื่อร้าน
+const STAFF_PIN = '123456';         // รหัส PIN พนักงาน (เปลี่ยนก่อนใช้งานจริง! แนะนำ 6 หลักขึ้นไป)
+const STAMPS_FOR_FREE = 10;       // สะสมกี่แก้วได้ฟรี 1 แก้ว
+const SCAN_COOLDOWN_SEC = 20;     // กันสแกนซ้ำ: คนเดิมภายในกี่วินาทีจะไม่เพิ่มแต้มอัตโนมัติซ้ำ
+const SITE_URL = 'https://phum23.github.io/CMVC-Cafe-Member/';              // ลิงก์หน้าเว็บบน GitHub Pages เช่น 'https://ชื่อผู้ใช้.github.io/cafe-stamp/'
+// =================================================
 
-        /* Navigation */
-        nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 1.2rem 8%;
-            background-color: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(56, 189, 248, 0.15);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .logo {
-            font-size: 1.8rem;
-            font-weight: 800;
-            color: #38bdf8;
-            letter-spacing: 0.5px;
-            cursor: pointer;
-        }
-        .logo span {
-            color: #94a3b8;
-            font-size: 0.8rem;
-            font-weight: 500;
-            display: block;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-        .nav-links {
-            display: flex;
-            list-style: none;
-            gap: 1rem;
-            align-items: center;
-        }
-        .nav-btn-link {
-            display: inline-block;
-            padding: 0.6rem 1.4rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.95rem;
-            text-decoration: none;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            color: #38bdf8;
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            background: rgba(56, 189, 248, 0.05);
-        }
-        .nav-btn-link:hover {
-            background-color: #38bdf8;
-            color: #090d16;
-            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
-            transform: translateY(-2px);
-        }
+const TZ = 'Asia/Bangkok';
+const CUSTOMER_SHEET = 'Customers';
+const LOG_SHEET = 'Log';
+const CUSTOMER_HEADERS = ['อีเมล', 'ชื่อ', 'แต้มปัจจุบัน', 'แลกฟรีแล้ว (แก้ว)', 'แต้มสะสมทั้งหมด',
+                          'วันที่สมัคร', 'มาล่าสุด', 'QR ID', 'เพิ่มแต้มล่าสุด', 'แลกฟรีล่าสุด', 'หมายเหตุ' ];
+const COL = { EMAIL: 1, NAME: 2, STAMPS: 3, FREE: 4, TOTAL: 5, CREATED: 6, LAST: 7, TOKEN: 8, LAST_STAMP: 9, LAST_FREE: 10, Note: 11 };
 
-        /* Hero Section */
-        .hero {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            min-height: 75vh;
-            padding: 3rem 10%;
-            background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #090d16 70%);
-            position: relative;
-        }
-        .hero::after {
-            content: '';
-            position: absolute;
-            width: 300px;
-            height: 300px;
-            background: rgba(56, 189, 248, 0.1);
-            filter: blur(100px);
-            border-radius: 50%;
-            z-index: 0;
-        }
-        .hero h1 {
-            font-size: 3.8rem;
-            font-weight: 800;
-            margin-bottom: 1.2rem;
-            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            z-index: 1;
-        }
-        .hero p {
-            font-size: 1.2rem;
-            color: #94a3b8;
-            max-width: 650px;
-            margin-bottom: 2.5rem;
-            z-index: 1;
-        }
-        .hero-cta {
-            padding: 0.9rem 2.2rem;
-            font-size: 1rem;
-            font-weight: 700;
-            color: #fff;
-            background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 20px rgba(56, 189, 248, 0.3);
-            z-index: 1;
-        }
-        .hero-cta:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 25px rgba(56, 189, 248, 0.5);
-        }
+// ================== API ==================
+function doPost(e) {
+  const API = {
+    config, checkCard, getCardByToken,
+    staffLogin, staffFind, staffRegister, staffScan, staffAddStamps, staffRedeem
+  };
+  let out;
+  try {
+    const req = JSON.parse(e.postData.contents);
+    const fn = API[req.action];
+    if (!fn) throw new Error('ไม่รู้จักคำสั่ง: ' + req.action);
+    out = { ok: true, data: fn.apply(null, req.args || []) };
+  } catch (err) {
+    out = { ok: false, error: err.message };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 
-        /* Content Section (สำหรับแสดงเนื้อหา Interactive) */
-        .content-section {
-            display: none; /* เปิดใช้งานด้วย JS เมื่อคลิก */
-            padding: 5rem 10%;
-            background-color: #090d16;
-            min-height: 80vh;
-            animation: fadeIn 0.5s ease;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(15px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .content-container {
-            max-width: 850px;
-            margin: 0 auto;
-            background: rgba(15, 23, 42, 0.7);
-            backdrop-filter: blur(16px);
-            padding: 4rem 3rem;
-            border-radius: 20px;
-            border: 1px solid rgba(56, 189, 248, 0.25);
-            box-shadow: 0 0 50px rgba(56, 189, 248, 0.1);
-            display: flex;
-            flex-direction: column;
-            text-align: center;
-            align-items: center;
-        }
-        .content-title {
-            font-size: 2.4rem;
-            font-weight: 800;
-            margin-bottom: 1.5rem;
-            background: linear-gradient(to right, #38bdf8, #c084fc);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-        .content-body {
-            font-size: 1.2rem;
-            color: #cbd5e1;
-            line-height: 1.8;
-            margin-bottom: 3rem;
-            min-height: 180px;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-        .content-body strong {
-            color: #38bdf8;
-            font-size: 1.4rem;
-            display: block;
-            margin-bottom: 0.5rem;
-        }
-        .content-body span {
-            color: #94a3b8;
-            font-size: 1.05rem;
-            display: block;
-            margin-top: 0.5rem;
-        }
+// เปิดลิงก์ Apps Script ตรง ๆ: ถ้าเป็น QR เก่า (?id=...) จะพาไปหน้าเว็บใหม่ให้อัตโนมัติ
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (SITE_URL && p.id) {
+    const url = SITE_URL + '?id=' + encodeURIComponent(String(p.id).replace(/[^A-Za-z0-9]/g, ''));
+    return HtmlService.createHtmlOutput(
+      '<script>window.top.location.href=' + JSON.stringify(url) + ';</script>' +
+      '<p style="font-family:sans-serif;text-align:center;margin-top:40px">' +
+      '<a href="' + url + '" target="_top">แตะที่นี่เพื่อเปิดบัตรสะสมแต้ม</a></p>');
+  }
+  return ContentService.createTextOutput('ระบบหลังบ้าน ' + SHOP_NAME + ' ทำงานปกติ ✅');
+}
 
-        /* Nav Controls (ปุ่มเปลี่ยนหน้า) */
-        .nav-controls {
-            display: flex;
-            gap: 1rem;
-            justify-content: center;
-            width: 100%;
-        }
-        .page-btn {
-            background-color: rgba(30, 41, 59, 0.8);
-            color: #cbd5e1;
-            border: 1px solid rgba(51, 65, 85, 0.8);
-            padding: 0.8rem 2rem;
-            font-size: 0.95rem;
-            font-weight: 600;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.25s ease;
-        }
-        .page-btn:hover:not(:disabled) {
-            border-color: #38bdf8;
-            color: #fff;
-            background-color: #334155;
-            transform: translateY(-2px);
-        }
-        .page-btn:disabled {
-            opacity: 0.25;
-            cursor: not-allowed;
-        }
-        .home-btn {
-            border-color: rgba(244, 63, 94, 0.4);
-            color: #f43f5e;
-            background-color: rgba(244, 63, 94, 0.05);
-        }
-        .home-btn:hover {
-            border-color: #f43f5e !important;
-            background-color: #f43f5e !important;
-            color: #fff !important;
-            box-shadow: 0 0 20px rgba(244, 63, 94, 0.4);
-        }
+function config() {
+  return { shopName: SHOP_NAME, goal: STAMPS_FOR_FREE };
+}
 
-        /* Features Section */
-        .features {
-            padding: 6rem 10%;
-            background-color: #090d16;
-        }
-        .section-title {
-            text-align: center;
-            font-size: 2.2rem;
-            margin-bottom: 3.5rem;
-            font-weight: 800;
-            background: linear-gradient(to right, #fff, #94a3b8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 2rem;
-        }
-        .card {
-            background: rgba(30, 41, 59, 0.5);
-            backdrop-filter: blur(10px);
-            padding: 2.5rem 2rem;
-            border-radius: 14px;
-            border: 1px solid rgba(51, 65, 85, 0.6);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            text-decoration: none;
-            display: block;
-            height: 100%;
-        }
-        .card:hover {
-            border-color: #38bdf8;
-            transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(56, 189, 248, 0.1);
-            background: rgba(30, 41, 59, 0.8);
-        }
-        .card h3 {
-            color: #38bdf8;
-            margin-bottom: 1rem;
-            font-size: 1.4rem;
-            font-weight: 700;
-        }
-        .card p {
-            color: #94a3b8;
-            font-size: 1.05rem;
-            line-height: 1.7;
-        }
+// ================== ฟังก์ชันช่วย ==================
+function getSheet_(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  const current = sh.getRange(1, 1, 1, headers.length).getValues()[0];
+  if (current.join('|') !== headers.join('|')) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
 
-        /* Footer */
-        footer {
-            text-align: center;
-            padding: 2.5rem;
-            background-color: rgba(15, 23, 42, 0.9);
-            color: #64748b;
-            font-size: 0.9rem;
-            border-top: 1px solid rgba(51, 65, 85, 0.5);
-        }
+function normEmail_(e) {
+  const email = String(e || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('รูปแบบอีเมลไม่ถูกต้อง');
+  return email;
+}
 
-        @media (max-width: 768px) {
-            .hero h1 { font-size: 2.6rem; }
-            .nav-links { display: none; }
-        }
-    </style>
-</head>
-<body>
+function checkPin_(pin) {
+  if (String(pin) !== STAFF_PIN) throw new Error('PIN ไม่ถูกต้อง');
+}
 
-    <!-- Navigation Bar -->
-    <nav>
-        <div class="logo" onclick="goBackHome()">
-            IXT <span>I excel in Technology</span>
-        </div>
-        
-    </nav>
+function fmt_(d) {
+  return d ? Utilities.formatDate(new Date(d), TZ, 'dd/MM/yyyy HH:mm') : '-';
+}
 
-    <!-- Hero Section -->
-    <section class="hero" id="hero-section">
-        <h1>I Excel In Technology</h1>
-        <p>ยกระดับการเรียนให้ง่ายให้เว็บไซต์เราช่วยคุณให้คุณเข้าใจและสนุกไปกับมัน
-           
-        </p>
-        
-    </section>
+function parseToken_(raw) {
+  const s = String(raw || '').trim();
+  const m = s.match(/[?&]id=([A-Za-z0-9]+)/);
+  return (m ? m[1] : s).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+}
 
-    <!-- Content Section (กล่องข้อความ Interactive ที่ซ่อน/แสดง) -->
-    <section class="content-section" id="content-section">
-        <div class="content-container">
-            <div class="content-title" id="content-title">Title</div>
-            <div class="content-body" id="content-body">Content...</div>
-            <div class="nav-controls">
-                <button class="page-btn" id="prev-btn" onclick="changePage(-1)" disabled>ก่อนหน้า</button>
-                <button class="page-btn home-btn" onclick="goBackHome()">หน้าแรก</button>
-                <button class="page-btn" id="next-btn" onclick="changePage(1)">ถัดไป</button>
-            </div>
-        </div>
-    </section>
+function findBy_(col, value) {
+  if (!value) return null;
+  const sh = getSheet_(CUSTOMER_SHEET, CUSTOMER_HEADERS);
+  const values = sh.getDataRange().getValues();
+  for (let i = 1; i < values.length; i++) {
+    let cell = String(values[i][col - 1] || '').trim();
+    if (col === COL.EMAIL) cell = cell.toLowerCase();
+    if (col === COL.TOKEN) cell = cell.toUpperCase();
+    if (cell === value) return { sheet: sh, row: i + 1, data: values[i] };
+  }
+  return null;
+}
 
-    <!-- Features Section -->
-    <section class="features">
-        
-        <div class="grid">
-            <a href="learning.html" onclick="openContent(0); return false;" class="card">
-                <h3>Innovation</h3>
-                <p>สร้างสรรค์นวัตกรรมใหม่ๆ ด้วยเทคโนโลยีที่ล้ำสมัย เพื่อตอบโจทย์ทุกความต้องการของธุรกิจยุคดิจิทัล</p>
-            </a>
-            <a href="game.html" class="card" style="text-decoration: none; display: block; height: 100%;">
-            <h3>Game</h3>
-            <p>ฝึกพิมพ์ภาษา Html javasrcpiht</p>
-        </a>
-            <div class="card">
-                <h3>Scalability</h3>
-                <p>สถาปัตยกรรมระบบที่ออกแบบมาเพื่อรองรับการเติบโตอย่างไร้ขีดจำกัดในอนาคต</p>
-            </div>
-        </div>
-    </section>
+function newToken_() {
+  let t;
+  do {
+    t = 'C' + Utilities.getUuid().replace(/-/g, '').slice(0, 9).toUpperCase();
+  } while (findBy_(COL.TOKEN, t));
+  return t;
+}
 
-    <!-- Footer -->
-    <footer>
-        <p>&copy; 2026 IXT - I excel in Technology. All rights reserved.</p>
-    </footer>
+function ensureToken_(rec) {
+  if (!rec.data[COL.TOKEN - 1]) {
+    const t = newToken_();
+    rec.sheet.getRange(rec.row, COL.TOKEN).setValue("'" + t);
+    rec.data[COL.TOKEN - 1] = t;
+  }
+  return rec;
+}
+function ymd_(d) {
+  const p = Utilities.formatDate(new Date(d), TZ, 'yyyy-MM-dd').split('-');
+  return { y: +p[0], m: +p[1] - 1, d: +p[2] };
+}
+function cycleStart_(a, k) {
+  const total = a.m + k;
+  const y = a.y + Math.floor(total / 12);
+  const m = ((total % 12) + 12) % 12;
+  const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(a.d, dim));
+}
+function monthlyInfo_(created, lastFree) {
+  const a = ymd_(created || new Date());
+  const t = ymd_(new Date());
+  const today = Date.UTC(t.y, t.m, t.d);
+  let k = Math.max(0, (t.y - a.y) * 12 + (t.m - a.m));
+  while (k > 0 && cycleStart_(a, k) > today) k--;
+  while (cycleStart_(a, k + 1) <= today) k++;
+  const start = cycleStart_(a, k), next = cycleStart_(a, k + 1);
+  let used = false;
+  if (lastFree) {
+    const l = ymd_(lastFree);
+    used = Date.UTC(l.y, l.m, l.d) >= start;
+  }
+  return {
+    freeUsed: used,
+    daysLeft: Math.round((next - today) / 86400000),
+    nextDate: Utilities.formatDate(new Date(next), 'UTC', 'dd/MM/yyyy')
+  };
+}
+function toObj_(rec) {
+  const d = rec.data;
+  const m = monthlyInfo_(d[COL.CREATED - 1], d[COL.LAST_FREE - 1]);
+  return {
+    email: String(d[COL.EMAIL - 1]).trim().toLowerCase(),
+    name: String(d[COL.NAME - 1]),
+    stamps: Number(d[COL.STAMPS - 1]) || 0,
+    freeRedeemed: Number(d[COL.FREE - 1]) || 0,
+    totalStamps: Number(d[COL.TOTAL - 1]) || 0,
+    lastVisit: fmt_(d[COL.LAST - 1]),
+    token: String(d[COL.TOKEN - 1] || '').toUpperCase(),
+    freeUsed: m.freeUsed,
+    daysLeft: m.daysLeft,
+    nextDate: m.nextDate
+  };
+}
 
-    <!-- JavaScript สำหรับควบคุมการเปลี่ยนหน้าเนื้อหา -->
-    <script>
-        const pages = [
-            {
-                title: "IT (Information Technology)",
-                body: "<strong>ความหมายของ IT</strong>
-                    <span>• Information (สารสนเทศ): ข้อมูล ข้อเท็จจริง หรือข่าวสารที่ผ่านการประมวลผลและจัดระเบียบจนสามารถนำไปใช้ประโยชน์ได้
-                            • Technology (เทคโนโลยี): เครื่องมือ อุปกรณ์ หรือระบบที่มนุษย์สร้างขึ้นมาเพื่อช่วยในการทำงานหรือแก้ปัญหา
-                            • เทคโนโลยีสารสนเทศ (IT): การนำคอมพิวเตอร์ ซอฟต์แวร์ ระบบเครือข่าย และอุปกรณ์สื่อสาร มาใช้ในการจัดเก็บ ค้นหา ประมวลผล และส่งต่อข้อมูล</span>"
-            },
-            {
-                title: "ฮาร์ดแวร์ (Hardware)",
-                body: "<strong>อุปกรณ์ทางกายภาพที่สามารถจับต้องได้ ทำหน้าที่ประมวลผล จัดเก็บ และแสดงผลข้อมูล</strong>
-                    <span>ฮาร์ดแวร์จะทำงานร่วมกันโดยแบ่งออกเป็น 4 กลุ่มหน้าที่ ตามวงจรการทำงานของคอมพิวเตอร์ ดังนี้</span>"
-            },
-            {
-                title: "1. หน่วยรับข้อมูล (Input Devices)",
-                body: "<strong>พร้อมสู้ศึกโลกอนาคต</strong><span>เตรียมความพร้อมให้องค์กรของคุณมีความยืดหยุ่น ปลอดภัย และพร้อมรับมือกับทุกความเปลี่ยนแปลง</span>"
-            }
-            {
-                title: "Future Ready",
-                body: "<strong>พร้อมสู้ศึกโลกอนาคต</strong><span>เตรียมความพร้อมให้องค์กรของคุณมีความยืดหยุ่น ปลอดภัย และพร้อมรับมือกับทุกความเปลี่ยนแปลง</span>"
-            }
-        ];
+function publicCard_(rec) {
+  const c = toObj_(rec);
+  return { name: c.name.split(' ')[0], stamps: c.stamps, lastVisit: c.lastVisit, token: c.token,
+           freeUsed: c.freeUsed, daysLeft: c.daysLeft, nextDate: c.nextDate };
+}
 
-        let currentPage = 0;
+function writeLog_(email, name, action, qty, stampsAfter) {
+  const sh = getSheet_(LOG_SHEET, LOG_HEADERS);
+  sh.appendRow([new Date(), email, name, action, qty, stampsAfter]);
+}
 
-        function openContent(index) {
-            currentPage = index;
-            document.getElementById('hero-section').style.display = 'none';
-            document.getElementById('content-section').style.display = 'block';
-            updateContent();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
+function writeLog_(email, name, action, qty, stampsAfter, note) {
+  const sh = getSheet_(LOG_SHEET, LOG_HEADERS);
+  sh.appendRow([new Date(), email, name, action, qty, stampsAfter, note || '']);
+}
 
-        function goBackHome() {
-            document.getElementById('content-section').style.display = 'none';
-            document.getElementById('hero-section').style.display = 'flex';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
+function addStamps_(rec, count, action) {
+  const c = toObj_(rec);
+  const now = new Date();
+  const newStamps = c.stamps + count;
+  rec.sheet.getRange(rec.row, COL.STAMPS).setValue(newStamps);
+  rec.sheet.getRange(rec.row, COL.TOTAL).setValue(c.totalStamps + count);
+  rec.sheet.getRange(rec.row, COL.LAST).setValue(now);
+  rec.sheet.getRange(rec.row, COL.LAST_FREE).setValue(new Date());
+  rec.sheet.getRange(rec.row, COL.LAST_STAMP).setValue(now);
+  rec.sheet.getRange(rec.row, COL.Note).setValue();
+  writeLog_(c.email, c.name, action, count, newStamps);
+  return toObj_(findBy_(COL.EMAIL, c.email));
+}
 
-        function changePage(direction) {
-            currentPage += direction;
-            if (currentPage < 0) currentPage = 0;
-            if (currentPage >= pages.length) currentPage = pages.length - 1;
-            updateContent();
-        }
+// ================== สำหรับลูกค้า ==================
+function checkCard(emailInput) {
+  const email = normEmail_(emailInput);
+  return withLock_(() => {
+    const rec = findBy_(COL.EMAIL, email);
+    return rec ? publicCard_(ensureToken_(rec)) : null;
+  });
+}
 
-        function updateContent() {
-            document.getElementById('content-title').innerText = pages[currentPage].title;
-            document.getElementById('content-body').innerHTML = pages[currentPage].body;
-            
-            document.getElementById('prev-btn').disabled = (currentPage === 0);
-            document.getElementById('next-btn').disabled = (currentPage === pages.length - 1);
-        }
-    </script>
-</body>
-</html>
+function getCardByToken(token) {
+  const rec = findBy_(COL.TOKEN, parseToken_(token));
+  return rec ? publicCard_(rec) : null;
+}
+
+// ================== สำหรับพนักงาน ==================
+function staffLogin(pin) {
+  return String(pin) === STAFF_PIN;
+}
+
+function staffFind(pin, emailInput) {
+  checkPin_(pin);
+  const email = normEmail_(emailInput);
+  return withLock_(() => {
+    const rec = findBy_(COL.EMAIL, email);
+    return rec ? toObj_(ensureToken_(rec)) : null;
+  });
+}
+
+function staffRegister(pin, emailInput, name) {
+  checkPin_(pin);
+  const email = normEmail_(emailInput);
+  name = String(name || '').trim();
+  if (!name) throw new Error('กรุณากรอกชื่อลูกค้า');
+  return withLock_(() => {
+    if (findBy_(COL.EMAIL, email)) throw new Error('อีเมลนี้สมัครไว้แล้ว');
+    const sh = getSheet_(CUSTOMER_SHEET, CUSTOMER_HEADERS);
+    const now = new Date();
+    sh.appendRow([email, name, 0, 0, 0, now, now, "'" + newToken_(), '']);
+    writeLog_(email, name, 'สมัครสมาชิก', 0, 0);
+    return toObj_(findBy_(COL.EMAIL, email));
+  });
+}
+
+function staffScan(pin, raw, autoCount) {
+  checkPin_(pin);
+  const token = parseToken_(raw);
+  autoCount = Math.floor(Number(autoCount)) || 0;
+  return withLock_(() => {
+    const rec = findBy_(COL.TOKEN, token);
+    if (!rec) throw new Error('ไม่พบ QR นี้ในระบบ');
+    if (autoCount <= 0) return { customer: toObj_(rec), added: 0 };
+
+    const last = rec.data[COL.LAST_STAMP - 1];
+    if (last && (Date.now() - new Date(last).getTime()) / 1000 < SCAN_COOLDOWN_SEC) {
+      return { customer: toObj_(rec), added: 0, duplicate: true };
+    }
+    if (autoCount > 50) throw new Error('จำนวนแต้มมากเกินไป');
+    return { customer: addStamps_(rec, autoCount, 'สแกน QR'), added: autoCount };
+  });
+}
+
+function staffAddStamps(pin, emailInput, count) {
+  checkPin_(pin);
+  const email = normEmail_(emailInput);
+  count = Math.floor(Number(count));
+  if (!(count >= 1 && count <= 50)) throw new Error('จำนวนแต้มต้องอยู่ระหว่าง 1–50');
+  return withLock_(() => {
+    const rec = findBy_(COL.EMAIL, email);
+    if (!rec) throw new Error('ไม่พบลูกค้า');
+    return addStamps_(rec, count, 'เพิ่มแต้ม');
+  });
+}
+
+function staffRedeem(pin, emailInput, menu) {
+  checkPin_(pin);
+  const email = normEmail_(emailInput);
+  menu = String(menu || '').trim();
+  if (!menu) throw new Error('กรุณาระบุเมนูที่แลกฟรี');
+  return withLock_(() => {
+    const rec = findBy_(COL.EMAIL, email);
+    if (!rec) throw new Error('ไม่พบลูกค้า');
+    const c = toObj_(rec);
+    if (c.stamps < STAMPS_FOR_FREE) throw new Error('แต้มยังไม่ครบ ' + STAMPS_FOR_FREE);
+    if (c.freeUsed) throw new Error('เดือนนี้แลกฟรีไปแล้ว แลกได้อีกครั้งในอีก ' + c.daysLeft + ' วัน (วันที่ ' + c.nextDate + ')');
+    const newStamps = c.stamps - STAMPS_FOR_FREE;
+    rec.sheet.getRange(rec.row, COL.STAMPS).setValue(newStamps);
+    rec.sheet.getRange(rec.row, COL.FREE).setValue(c.freeRedeemed + 1);
+    rec.sheet.getRange(rec.row, COL.LAST).setValue(new Date());
+    writeLog_(email, c.name, 'แลกฟรี 1 แก้ว', -STAMPS_FOR_FREE, newStamps, menu);
+    return toObj_(findBy_(COL.EMAIL, email));
+  });
+}
+function fixLogHeader() {
+  getSheet_(LOG_SHEET, LOG_HEADERS);
+}
